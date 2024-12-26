@@ -1,0 +1,14 @@
+{
+    "services": {
+        "updateChatHistoryTracker": "http://localhost:8080/chathistory/reference/update",
+        "createChatHistory": "http://localhost:8080/chathistory/table/create",
+        "pushToChatHistory": "http://localhost:8080/chathistory/push",
+        "createIssue": "http://localhost:8080/issue/create",
+        "isChatHistoryCreated": "http://localhost:8080/issue/<cId>/iscreated"
+    },
+    "cors": {
+        "cors": {
+            "origin": "*"
+        }
+    }
+}

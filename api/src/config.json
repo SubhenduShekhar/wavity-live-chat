@@ -1,0 +1,21 @@
+{
+    "WCA": "postgres://postgres:password@localhost:5432/wavity_chatapp_admin",
+    "CH": "postgres://postgres:password@localhost:5432/chat_history",
+    "index": "C:\\Users\\Home\\OneDrive\\Desktop\\Wavity\\projects\\socketio\\a.html",
+    "queries": {
+        "createIssue": "INSERT into Issues (\"Name\", Email, ContactNo, CID) values($1, $2, $3, $4)",
+        "createChatHistoryTable": "CREATE TABLE \"<TABLE_NAME>\"(\"message\" varchar(255), timestamp varchar(60), sender varchar(20))",
+        "getTableIdByCustomerId": "SELECT * from ChatHistoryTableTracker where customerid=$1",
+        "putChatHistoryTracker": "INSERT INTO ChatHistoryTableTracker(CustomerId) values ($1)",
+        "findCustomerInChatHistory": "SELECT * from ChatHistoryTableTracker WHERE CustomerId=$1",
+        "findTableIdForCustomer": "SELECT tableId from ChatHistoryTableTracker WHERE CustomerId=$1",
+        "postChatMessage": "INSERT into \"$1\" (message, timestamp, sender) values ($2, $3, $4)",
+        "getChatHistory": "SELECT * FROM \"<TABLE_NAME>\"",
+        "isChatHistoryCreated": "SELECT * FROM ChatHistoryTableTracker WHERE customerid=$1"
+    },
+    "services": {
+        "updateChatHistoryTracker": "http://localhost:8080/chathistory/reference/update",
+        "createChatHistory": "http://localhost:8080/chathistory/table/create",
+        "pushToChatHistory": "http://localhost:8080/chathistory/push"
+    }
+}
