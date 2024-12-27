@@ -49,7 +49,7 @@ io
     }
 );
 
-io.use((socket: Socket, next: (err?: ExtendedError) => void) => {
+io.of(NS_CUSTOMER).use((socket: Socket, next: (err?: ExtendedError) => void) => {
     socket.emit("c_message", "Hi there.Thank you for reaching out. I'm here to help you.");
     next();
 });

@@ -57,5 +57,12 @@ class API {
         console.log(JSON.stringify(requestBody, null, 4));
         this.POST(url, requestBody, callback);
     }
+    pushToQueue(requestBody, callback) {
+        this.POST(config.services.queue.push, requestBody, callback);
+    }
 }
 exports.API = API;
+// var a = new API();
+// a.pushToQueue({
+//     issueId: "1"
+// }, () => {})

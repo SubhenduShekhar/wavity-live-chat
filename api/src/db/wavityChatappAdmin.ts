@@ -23,7 +23,7 @@ export class WavityChatappAdminDB extends Base {
     createIssue(data: CustomerQuery, id: string | undefined, 
         callBack: (data: any, res: Response) => void, res: Response) {
         if(id) {
-            this.db.any(config.queries.createIssue, [data.name, data.email, data.contactNo, id])
+            this.db.any(config.queries.createIssue, [data.name, data.email, data.contactNo, id, data.status])
             .then(data => {
                 console.log(data);
                 

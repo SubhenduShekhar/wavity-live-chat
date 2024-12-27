@@ -60,7 +60,7 @@ io
         console.log(interfaces_1.ROOMS);
     });
 });
-io.use((socket, next) => {
+io.of(interfaces_1.NS_CUSTOMER).use((socket, next) => {
     socket.emit("c_message", "Hi there.Thank you for reaching out. I'm here to help you.");
     next();
 });

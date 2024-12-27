@@ -4,7 +4,11 @@
         "createChatHistory": "http://localhost:8080/chathistory/table/create",
         "pushToChatHistory": "http://localhost:8080/chathistory/push",
         "createIssue": "http://localhost:8080/issue/create",
-        "isChatHistoryCreated": "http://localhost:8080/issue/<cId>/iscreated"
+        "isChatHistoryCreated": "http://localhost:8080/issue/<cId>/iscreated",
+        "queue": {
+            "push": "http://localhost:8080/queue/push",
+            "pop": "http://localhost:8080/queue/pop"
+        }
     },
     "cors": {
         "cors": {

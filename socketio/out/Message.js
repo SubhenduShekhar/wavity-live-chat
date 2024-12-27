@@ -131,11 +131,14 @@ class MessageBuilder extends MessagingBase_1.MessagingBase {
                 id: this.id,
                 messages: this.history
             }, (response) => {
-                var _a;
-                this.emitToCustomer(response.message);
-                interfaces_1.ROOMS.push(response.issueId);
+                this.api.pushToQueue({
+                    issueId: response.issueId
+                }, () => {
+                    interfaces_1.ROOMS.push(response.issueId);
+                    this.emitToCustomer(response.message);
+                });
                 // Join a room
-                (_a = this.socket) === null || _a === void 0 ? void 0 : _a.join(response.issueId);
+                // this.socket?.join(response.issueId)
             });
         }
     }

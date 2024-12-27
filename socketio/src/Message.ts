@@ -120,10 +120,14 @@ export class MessageBuilder extends MessagingBase {
                 id: this.id,
                 messages: this.history
             }, (response) => {
-                this.emitToCustomer(response.message);
-                ROOMS.push(response.issueId);
+                this.api.pushToQueue({
+                    issueId: response.issueId
+                }, () => {
+                    ROOMS.push(response.issueId);
+                    this.emitToCustomer(response.message);
+                })
                 // Join a room
-                this.socket?.join(response.issueId)
+                // this.socket?.join(response.issueId)
             })
         }
     }

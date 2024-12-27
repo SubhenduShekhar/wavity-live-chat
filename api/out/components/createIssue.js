@@ -48,6 +48,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const body_parser_1 = __importDefault(require("body-parser"));
 const config = __importStar(require("../config.json"));
+const interfaces_1 = require("../interfaces");
 const dbconnect_1 = require("../db/dbconnect");
 const rt = (0, express_1.Router)();
 var jsonParser = body_parser_1.default.json();
@@ -70,7 +71,8 @@ rt.route("/create")
     dbconnect_1.dbConfig.wavityChatappAdminDB.createIssue({
         name: req.body.userDetails.name,
         contactNo: req.body.userDetails.contactNo,
-        email: req.body.userDetails.email
+        email: req.body.userDetails.email,
+        status: interfaces_1.OPEN
     }, req.body.id, (data, res) => {
         console.log(data);
         setupChatHistory(req.body.id, req.body.messages, res);

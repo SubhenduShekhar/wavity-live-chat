@@ -35,4 +35,14 @@ export class API {
         
         this.POST(url, requestBody, callback);
     }
+
+    public pushToQueue(requestBody: any, callback: (responseBody: any) => void) {
+        this.POST(config.services.queue.push, requestBody, callback);
+    }
 }
+
+// var a = new API();
+
+// a.pushToQueue({
+//     issueId: "1"
+// }, () => {})

@@ -1,7 +1,7 @@
 import { Request, response, Response, Router as router } from "express";
 import bodyParser from "body-parser";
 import * as config from "../config.json";
-import { MessageObject, SENDER } from "../interfaces";
+import { MessageObject, OPEN, SENDER } from "../interfaces";
 import { dbConfig } from "../db/dbconnect";
 
 const rt = router();
@@ -29,7 +29,8 @@ rt.route("/create")
         dbConfig.wavityChatappAdminDB.createIssue({
             name: req.body.userDetails.name,
             contactNo: req.body.userDetails.contactNo,
-            email: req.body.userDetails.email
+            email: req.body.userDetails.email,
+            status: OPEN
         }, req.body.id, (data: any, res: Response) => {
             console.log(data)
             setupChatHistory(req.body.id, req.body.messages, res);
