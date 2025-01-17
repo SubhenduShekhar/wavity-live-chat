@@ -28,6 +28,7 @@ const http_1 = require("http");
 const Message_1 = require("./Message");
 const interfaces_1 = require("./interfaces");
 const config = __importStar(require("./config.json"));
+const MessagingBase_1 = require("./MessagingBase");
 const httpServer = (0, http_1.createServer)();
 const io = new socket_io_1.Server(httpServer, config.cors);
 io
@@ -39,8 +40,14 @@ io
         console.log('Client disconnected');
     });
     socket.on(interfaces_1.C_MESSAGE, (msg) => {
-        if (msg.text !== undefined && msg.text !== "")
+        if (msg.text !== undefined && msg.text !== "") {
             messageBuilder.identifyMsg(msg.text, msg.timestamp);
+            if (messageBuilder.getRoomId() !== "") {
+                console.log(msg);
+                messageBuilder.pushMessage(msg.text, new Date().toISOString(), "client");
+                io.of(interfaces_1.NS_AGENT).in(messageBuilder.getRoomId()).emit(interfaces_1.A_MESSAGE, msg);
+            }
+        }
     });
     socket.on(interfaces_1.USER_DETAILS, (userId) => {
         if (userId !== undefined && userId !== "")
@@ -58,10 +65,23 @@ io
     socket.on(interfaces_1.A_MESSAGE, (msg) => {
         console.log(msg);
         console.log(interfaces_1.ROOMS);
+        if (messageBuilder.getRoomId() !== "") {
+            console.log(msg);
+            messageBuilder.pushMessage(msg.text, new Date().toISOString(), "agent");
+            // socket.to(messageBuilder.getRoomId()).emit(C_MESSAGE, msg.text);
+            io.of(interfaces_1.NS_CUSTOMER).in(messageBuilder.getRoomId()).emit(interfaces_1.C_MESSAGE, msg);
+        }
+    });
+    socket.on("join", (issueId) => {
+        console.log("Agent is joining at : " + issueId.toString());
+        messageBuilder.setRoomId(issueId.toString());
+        messageBuilder.setIssueId(issueId.toString());
+        socket.join(issueId.toString());
     });
 });
+// io.of("/asd").in("room").emit("message", {});
 io.of(interfaces_1.NS_CUSTOMER).use((socket, next) => {
-    socket.emit("c_message", "Hi there.Thank you for reaching out. I'm here to help you.");
+    socket.emit("c_message", (0, MessagingBase_1.getMessage)("Hi there.Thank you for reaching out. I'm here to help you.", "system"));
     next();
 });
 httpServer.listen(3000);

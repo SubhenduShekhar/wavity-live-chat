@@ -4,8 +4,8 @@ import * as config from "../config.json";
 import { Response } from "express";
 
 export class Queues extends Base {
-    private db;
-    private pgp;
+    protected db;
+    protected pgp;
 
     constructor() {
         super();
@@ -32,14 +32,31 @@ export class Queues extends Base {
         this.db.any(config.queries.queue.pop, issueId)
         .then(data => {
             res.send({
-                status: "success"
+                success: true,
+                issueId: issueId
             })
         })
         .catch((error: Error) => {
             res.status(500);
             res.send({
+                success: false,
                 error: error.message
             })
         })
+    }
+
+    count(res: Response) {
+        this.db.one(config.queries.queue.count)
+        .then(data => res.send({
+            success: true,
+            count: data.count
+        }))
+        .catch((error: Error) => this.errorResponse(error.message, res))
+    }
+
+    getFirstInQueue(res: Response) {
+        this.db.one(config.queries.queue.getFirst)
+        .then(data => this.pop(data.issueid, res))
+        .catch((error: Error) => this.errorResponse(error.message, res))
     }
 }

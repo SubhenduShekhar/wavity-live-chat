@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MessagingBase = void 0;
+exports.getMessage = getMessage;
 const interfaces_1 = require("./interfaces");
 class MessagingBase {
     constructor(socket) {
@@ -16,3 +17,10 @@ class MessagingBase {
     }
 }
 exports.MessagingBase = MessagingBase;
+function getMessage(msg, sender) {
+    return {
+        sender: sender,
+        text: msg,
+        timestamp: new Date().toISOString()
+    };
+}

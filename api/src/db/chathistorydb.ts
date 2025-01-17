@@ -7,8 +7,8 @@ import { SENDER } from "../interfaces";
 import { dbConfig } from "./dbconnect";
 
 export class ChatHistoryDB extends Base {
-    private db;
-    private pgp;
+    protected db;
+    protected pgp;
 
     constructor() {
         super();
@@ -40,26 +40,26 @@ export class ChatHistoryDB extends Base {
             })
         }, res)
     }
-    postChatMessage(cId: string
+
+    postChatMessageByTableId(tableid: number
         , message: string
         , timestamp: string
         , sender: SENDER
-        , res: Response
-        , tableId: any) {
-        
-        dbConfig.cache.put(cId, tableId)
-        this.db.any(config.queries.postChatMessage, [tableId, message, timestamp, sender])
-            .then(_ => {
-                res.send({
-                    success: true
-                })
+        , res: Response) {
+        this.db.any(config.queries.postChatMessage, [tableid, message, timestamp, sender])
+        .then(_ => {
+            res.send({
+                success: true
             })
-            .catch(error => {
-                res.status(500);
-                res.send({
-                    error: error.message
-                })
-            })
+        })
+        .catch(error => this.errorResponse(error.message, res));
+    }
+    postChatMessage(issueId: number
+        , message: string
+        , timestamp: string
+        , sender: SENDER
+        , res: Response) {
+        dbConfig.wavityChatappAdminDB.postChatMessage(issueId, message, timestamp, sender, res);
     }
 
     getChatHistory(tableId: string, res: Response) {
@@ -67,11 +67,6 @@ export class ChatHistoryDB extends Base {
             .then(data => {
                 res.send(data)
             })
-            .catch(error => {
-                res.status(500);
-                res.send({
-                    error: error.message
-                })
-            })
+            .catch(error => this.errorResponse(error.message, res))
     }
 }

@@ -1,6 +1,7 @@
 {
     "WCA": "postgres://postgres:password@localhost:5432/wavity_chatapp_admin",
     "CH": "postgres://postgres:password@localhost:5432/chat_history",
+    "status": ["online", "away", "invisible"],
     "queries": {
         "createIssue": "INSERT into Issues (\"Name\", Email, ContactNo, CID, Status) values($1, $2, $3, $4, $5)",
         "createChatHistoryTable": "CREATE TABLE \"<TABLE_NAME>\"(\"message\" varchar(255), timestamp varchar(60), sender varchar(20))",
@@ -10,15 +11,27 @@
         "findTableIdForCustomer": "SELECT tableId from ChatHistoryTableTracker WHERE CustomerId=$1",
         "postChatMessage": "INSERT into \"$1\" (message, timestamp, sender) values ($2, $3, $4)",
         "getChatHistory": "SELECT * FROM \"<TABLE_NAME>\"",
-        "isChatHistoryCreated": "SELECT * FROM ChatHistoryTableTracker WHERE customerid=$1",
+        "isChatHistoryCreated": "SELECT * FROM issues WHERE issueid=$1",
+        "getIssueIdFromCustomerId": "SELECT * FROM issues WHERE cid=$1",
+        "getIssueDetails": "SELECT * FROM issues WHERE issueid=$1",
         "queue": {
-            "push": "INSERT INTO queues (issueid) VALUES ($1)",
-            "pop": "DELETE FROM queues where issueid=$1"
+            "push": "INSERT INTO queues(issueid) VALUES ($1)",
+            "pop": "DELETE FROM queues where issueid=$1",
+            "count": "SELECT COUNT(*) FROM queues",
+            "getFirst": "SELECT issueid FROM queues LIMIT 1",
+            "getTableIdByIssueIdFromQueue": "SELECT tableid FROM chathistorytabletracker WHERE customerid=(SELECT cid FROM issues WHERE issueid=$1)"
+        },
+        "agent": {
+            "register": "INSERT INTO agents (status, lastavailable, username) VALUES ('available', null, $1)",
+            "getAgentByUserName": "SELECT * FROM agents WHERE username=$1",
+            "login": "UPDATE agents SET lastavailable=$1 where username=$2",
+            "setStatus": "UPDATE agents SET status=$2 where username=$1"
         }
     },
     "services": {
         "updateChatHistoryTracker": "http://localhost:8080/chathistory/reference/update",
         "createChatHistory": "http://localhost:8080/chathistory/table/create",
-        "pushToChatHistory": "http://localhost:8080/chathistory/push"
+        "pushToChatHistory": "http://localhost:8080/chathistory/push",
+        "pushToQueue": "http://localhost:8080/queue/push"
     }
 }

@@ -72,32 +72,24 @@ class ChatHistoryDB extends base_1.Base {
             });
         }, res);
     }
-    postChatMessage(cId, message, timestamp, sender, res, tableId) {
-        dbconnect_1.dbConfig.cache.put(cId, tableId);
-        this.db.any(config.queries.postChatMessage, [tableId, message, timestamp, sender])
+    postChatMessageByTableId(tableid, message, timestamp, sender, res) {
+        this.db.any(config.queries.postChatMessage, [tableid, message, timestamp, sender])
             .then(_ => {
             res.send({
                 success: true
             });
         })
-            .catch(error => {
-            res.status(500);
-            res.send({
-                error: error.message
-            });
-        });
+            .catch(error => this.errorResponse(error.message, res));
+    }
+    postChatMessage(issueId, message, timestamp, sender, res) {
+        dbconnect_1.dbConfig.wavityChatappAdminDB.postChatMessage(issueId, message, timestamp, sender, res);
     }
     getChatHistory(tableId, res) {
         this.db.any(config.queries.getChatHistory.replace("<TABLE_NAME>", tableId))
             .then(data => {
             res.send(data);
         })
-            .catch(error => {
-            res.status(500);
-            res.send({
-                error: error.message
-            });
-        });
+            .catch(error => this.errorResponse(error.message, res));
     }
 }
 exports.ChatHistoryDB = ChatHistoryDB;

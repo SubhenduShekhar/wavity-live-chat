@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.OPEN = exports.USER_DETAILS = exports.DISCONNECT = exports.A_MESSAGE = exports.C_MESSAGE = exports.MESSAGE = exports.CONNECTION = void 0;
+exports.NO_DATA_RETURNED = exports.INVISIBLE = exports.AWAY = exports.ONLINE = exports.OPEN = exports.USER_DETAILS = exports.DISCONNECT = exports.A_MESSAGE = exports.C_MESSAGE = exports.MESSAGE = exports.CONNECTION = void 0;
 exports.CONNECTION = "connection";
 exports.MESSAGE = "message";
 exports.C_MESSAGE = "c_message";
@@ -8,3 +8,7 @@ exports.A_MESSAGE = "a_message";
 exports.DISCONNECT = "disconnect";
 exports.USER_DETAILS = "user-details";
 exports.OPEN = "open";
+exports.ONLINE = "Online";
+exports.AWAY = "Away";
+exports.INVISIBLE = "Invisible";
+exports.NO_DATA_RETURNED = "No data returned from the query.";

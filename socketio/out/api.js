@@ -48,7 +48,8 @@ class API {
             .then(body => callback(body));
     }
     pushMessageToHistory(requestBody) {
-        this.GET(config.services.isChatHistoryCreated.replace("<cId>", requestBody.cId), (responseBody) => {
+        console.log(requestBody.issueId);
+        this.GET(config.services.isChatHistoryCreated.replace("<issueId>", requestBody.issueId), (responseBody) => {
             if (responseBody.exists)
                 this.POST(config.services.pushToChatHistory, requestBody, () => { });
         });
@@ -60,9 +61,8 @@ class API {
     pushToQueue(requestBody, callback) {
         this.POST(config.services.queue.push, requestBody, callback);
     }
+    getIssueDetailsByCID(cId, callback) {
+        this.GET(config.services.getIssueByCID.replace("<CID>", cId), callback);
+    }
 }
 exports.API = API;
-// var a = new API();
-// a.pushToQueue({
-//     issueId: "1"
-// }, () => {})

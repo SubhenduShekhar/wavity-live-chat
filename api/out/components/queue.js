@@ -16,4 +16,12 @@ rt.route("/pop")
     .post(jsonParser, (req, res) => {
     dbconnect_1.dbConfig.queues.pop(req.body.issueId, res);
 });
+rt.route("/count")
+    .get(jsonParser, (req, res) => {
+    dbconnect_1.dbConfig.queues.count(res);
+});
+rt.route("/getFirst")
+    .get(jsonParser, (req, res) => {
+    dbconnect_1.dbConfig.queues.getFirstInQueue(res);
+});
 exports.default = rt;

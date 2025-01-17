@@ -33,6 +33,8 @@ class MessageBuilder extends MessagingBase_1.MessagingBase {
         super(socket);
         this.history = [];
         this.isChatHistoryCreated = false;
+        this.roomId = "";
+        this.issueId = -1;
         this.ticketUserInfo = {
             contactNo: undefined,
             email: undefined,
@@ -45,6 +47,9 @@ class MessageBuilder extends MessagingBase_1.MessagingBase {
     }
     setUserId(userId) {
         this.id = userId;
+        this.api.getIssueDetailsByCID(userId, (response => {
+            this.issueId = response.issueid;
+        }));
     }
     getLastMessage(indexFromLast) {
         if (this.history.length > 0) {
@@ -68,18 +73,22 @@ class MessageBuilder extends MessagingBase_1.MessagingBase {
             this.getDataFromMessage(msg, timestamp);
         }
         else {
-            (_a = this.socket) === null || _a === void 0 ? void 0 : _a.emit(interfaces_1.MESSAGE, "I cannot undertand you. Please try again");
+            (_a = this.socket) === null || _a === void 0 ? void 0 : _a.emit(interfaces_1.MESSAGE, (0, MessagingBase_1.getMessage)("I cannot undertand you. Please try again", "system"));
             this.history.push({
                 message: msg,
                 timestamp: timestamp,
                 sender: "client"
             });
         }
+        // if(this.issueId !== -1)
+        this.pushMessage(msg, timestamp, "client");
+    }
+    pushMessage(message, timestamp, sender) {
         this.api.pushMessageToHistory({
-            cId: this.id,
-            message: msg,
+            issueId: this.issueId,
+            message: message,
             timestamp: timestamp,
-            sender: "client"
+            sender: sender
         });
     }
     talkToAnAgentFlow() {
@@ -88,7 +97,19 @@ class MessageBuilder extends MessagingBase_1.MessagingBase {
             timestamp: (new Date()).toISOString(),
             sender: "system"
         });
-        this.emitToCustomer("Your name ?");
+        this.emitToCustomer((0, MessagingBase_1.getMessage)("Your name ?", "system"));
+    }
+    setRoomId(roomId) {
+        this.roomId = roomId;
+    }
+    getRoomId() {
+        return this.roomId;
+    }
+    setIssueId(issueId) {
+        this.issueId = issueId;
+    }
+    getIssueId() {
+        return this.issueId;
     }
     getDataFromMessage(msg, timestamp) {
         if (this.getLastMessage() === "Your name ?" && this.ticketUserInfo.name === undefined) {
@@ -98,7 +119,7 @@ class MessageBuilder extends MessagingBase_1.MessagingBase {
                 timestamp: timestamp,
                 sender: "client"
             });
-            this.emitToCustomer("Your email ?");
+            this.emitToCustomer((0, MessagingBase_1.getMessage)("Your email ?", "system"));
             this.history.push({
                 message: "Your email ?",
                 timestamp: (new Date()).toString(),
@@ -112,7 +133,7 @@ class MessageBuilder extends MessagingBase_1.MessagingBase {
                 timestamp: timestamp,
                 sender: "agent"
             });
-            this.emitToCustomer("Your contact number ?");
+            this.emitToCustomer((0, MessagingBase_1.getMessage)("Your contact number ?", "system"));
             this.history.push({
                 message: "Your contact number ?",
                 timestamp: (new Date()).toString(),
@@ -131,14 +152,16 @@ class MessageBuilder extends MessagingBase_1.MessagingBase {
                 id: this.id,
                 messages: this.history
             }, (response) => {
-                this.api.pushToQueue({
-                    issueId: response.issueId
-                }, () => {
-                    interfaces_1.ROOMS.push(response.issueId);
-                    this.emitToCustomer(response.message);
-                });
+                var _a;
+                this.issueId = response.issueId;
+                console.log("Response issueId : " + response.issueId.toString());
+                console.log("this issueId : " + this.issueId.toString());
+                interfaces_1.ROOMS.push(response.issueId.toString());
+                this.emitToCustomer((0, MessagingBase_1.getMessage)(response.message, "system"));
+                console.log("Customer is joining at : " + response.issueId.toString());
                 // Join a room
-                // this.socket?.join(response.issueId)
+                this.setRoomId(response.issueId.toString());
+                (_a = this.socket) === null || _a === void 0 ? void 0 : _a.join(response.issueId.toString());
             });
         }
     }

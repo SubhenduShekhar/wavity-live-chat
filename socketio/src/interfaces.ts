@@ -26,3 +26,9 @@ export interface MessageObject {
 export const HEADERS = {
     'Content-Type': 'application/json'
 }
+
+export interface Message {
+    text: string,
+    timestamp: string,
+    sender: SENDER
+}

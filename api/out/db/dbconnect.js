@@ -32,8 +32,12 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.dbConfig = void 0;
+const agents_1 = __importDefault(require("./agents"));
 const chathistorydb_1 = require("./chathistorydb");
 const queues_1 = require("./queues");
 const wavityChatappAdmin_1 = require("./wavityChatappAdmin");
@@ -42,5 +46,6 @@ exports.dbConfig = {
     chatHistory: new chathistorydb_1.ChatHistoryDB(),
     wavityChatappAdminDB: new wavityChatappAdmin_1.WavityChatappAdminDB(),
     queues: new queues_1.Queues(),
+    agent: new agents_1.default(),
     cache: cache
 };

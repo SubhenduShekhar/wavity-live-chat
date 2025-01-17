@@ -38,10 +38,10 @@ rt
 rt
     .route("/chathistory/push")
     .post(jsonParser, (req: Request, res: Response) => {
-        if(req.body.cId === undefined) {
+        if(req.body.issueId === undefined) {
             res.status(500)
             res.send({
-                "error": "/chathistory/push: cId(customer id) is not provided"
+                "error": "/chathistory/push: issueId is not provided"
             })
         }
         if(req.body.message === undefined) {
@@ -72,14 +72,19 @@ rt
         dbConfig.wavityChatappAdminDB.getChatTableId(req.params.cId, (tableid: string) => {
             dbConfig.chatHistory.getChatHistory(tableid, res);
         }, res)
-    })
+    });
+
+rt.route("/chathistory/issueId/:issueId/get")
+    .get(jsonParser, (req: Request, res: Response) => {
+        dbConfig.wavityChatappAdminDB.getChatHistoryTableByIssueIdFromQueue(req.params.issueId, res);
+    });
 
 function createTable(body: any, res: Response) {
     dbConfig.chatHistory.createChatHistoryTable(body.cId, res)
 }
 
 function postMessage(body: any, res: Response) {
-    dbConfig.chatHistory.postChatMessage(body.cId, body.message, body.timestamp, body.sender, res, cache.get(body.cId))
+    dbConfig.chatHistory.postChatMessage(body.issueId, body.message, body.timestamp, body.sender, res)
 }
 
 export default rt;

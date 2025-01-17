@@ -64,15 +64,30 @@ class Queues extends base_1.Base {
         this.db.any(config.queries.queue.pop, issueId)
             .then(data => {
             res.send({
-                status: "success"
+                success: true,
+                issueId: issueId
             });
         })
             .catch((error) => {
             res.status(500);
             res.send({
+                success: false,
                 error: error.message
             });
         });
+    }
+    count(res) {
+        this.db.one(config.queries.queue.count)
+            .then(data => res.send({
+            success: true,
+            count: data.count
+        }))
+            .catch((error) => this.errorResponse(error.message, res));
+    }
+    getFirstInQueue(res) {
+        this.db.one(config.queries.queue.getFirst)
+            .then(data => this.pop(data.issueid, res))
+            .catch((error) => this.errorResponse(error.message, res));
     }
 }
 exports.Queues = Queues;

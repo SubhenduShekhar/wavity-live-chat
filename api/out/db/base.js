@@ -9,5 +9,12 @@ class Base {
             }
         };
     }
+    errorResponse(message, res) {
+        res.status(500);
+        res.send({
+            success: false,
+            error: message
+        });
+    }
 }
 exports.Base = Base;

@@ -46,6 +46,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.callUpdateChatHistoryTracker = callUpdateChatHistoryTracker;
+exports.isNullOrEmpty = isNullOrEmpty;
 const config = __importStar(require("./config.json"));
 const node_fetch_1 = __importDefault(require("node-fetch"));
 function callUpdateChatHistoryTracker(cId, callBack, res) {
@@ -69,4 +70,9 @@ function callUpdateChatHistoryTracker(cId, callBack, res) {
             res.send(error);
         });
     });
+}
+function isNullOrEmpty(testString) {
+    if ((testString === undefined) || (testString === null) || (testString === ""))
+        return true;
+    return false;
 }

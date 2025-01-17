@@ -22,3 +22,9 @@ export async function callUpdateChatHistoryTracker(cId: string, callBack: (data:
         res.send(error)
     })
 }
+
+export function isNullOrEmpty(testString: string | undefined | null) {
+    if((testString === undefined) || (testString === null) || (testString === ""))
+        return true;
+    return false;
+}
