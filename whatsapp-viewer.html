@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WhatsApp Chat Viewer</title>
+<style>
+  :root{
+    --bg:#e5ddd5;
+    --header:#075e54;
+    --header2:#128c7e;
+    --in:#ffffff;
+    --out:#dcf8c6;
+    --meta:#667781;
+    --tick:#53bdeb;
+    --panel:#f0f0f0;
+    --sys:#fff5c4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Segoe UI",Helvetica,Arial,sans-serif;color:#111}
+  body{display:flex;flex-direction:column;background:#d9dbd4}
+
+  header{
+    background:var(--header);color:#fff;padding:10px 16px;
+    display:flex;align-items:center;gap:12px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.3)
+  }
+  header .title{font-weight:600;font-size:17px}
+  header .sub{font-size:12px;opacity:.8}
+  header .spacer{flex:1}
+
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .controls label{font-size:12px;opacity:.9}
+  .controls input[type=text]{padding:6px 8px;border:none;border-radius:6px;font-size:13px}
+  .btn{
+    background:var(--header2);color:#fff;border:none;border-radius:6px;
+    padding:8px 14px;font-size:13px;cursor:pointer
+  }
+  .btn:hover{filter:brightness(1.08)}
+
+  #drop{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;color:#3b4a54;padding:30px
+  }
+  #drop .card{
+    background:#fff;border-radius:12px;padding:32px 40px;max-width:560px;
+    box-shadow:0 2px 10px rgba(0,0,0,.12)
+  }
+  #drop h1{margin:0 0 8px;font-size:22px;color:var(--header)}
+  #drop p{margin:6px 0;font-size:14px;line-height:1.5}
+  #drop .pick{margin-top:18px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .muted{color:#667781;font-size:12px}
+
+  #chat{
+    flex:1;overflow-y:auto;padding:14px 6%;
+    background-color:var(--bg);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M0 0h40v40H0z' fill='%23e5ddd5'/%3E%3Ccircle cx='8' cy='8' r='1' fill='%23d8cfc4'/%3E%3Ccircle cx='28' cy='24' r='1' fill='%23d8cfc4'/%3E%3C/svg%3E");
+    display:none;flex-direction:column;gap:2px
+  }
+  .day{align-self:center;background:#e1f2fb;color:#54656f;font-size:12px;
+    padding:5px 12px;border-radius:8px;margin:10px 0;box-shadow:0 1px 1px rgba(0,0,0,.1)}
+  .sys{align-self:center;background:var(--sys);color:#54656f;font-size:12px;
+    padding:5px 12px;border-radius:8px;margin:4px 0;max-width:85%;text-align:center}
+
+  .row{display:flex;margin:1px 0}
+  .row.out{justify-content:flex-end}
+  .bubble{
+    position:relative;max-width:72%;padding:6px 9px 8px;border-radius:8px;
+    box-shadow:0 1px .5px rgba(0,0,0,.13);font-size:14.2px;line-height:1.35;
+    word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap
+  }
+  .row.in .bubble{background:var(--in);border-top-left-radius:0}
+  .row.out .bubble{background:var(--out);border-top-right-radius:0}
+  .sender{font-size:12.5px;font-weight:600;margin-bottom:2px}
+  .meta{float:right;margin:4px 0 -4px 10px;font-size:11px;color:var(--meta);user-select:none}
+  .meta .tick{color:var(--tick);margin-left:2px}
+
+  .bubble img,.bubble video{max-width:320px;max-height:360px;border-radius:6px;display:block;cursor:pointer}
+  .bubble audio{width:240px;margin-top:2px}
+  .doc{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.05);
+    padding:10px;border-radius:6px;text-decoration:none;color:#111;min-width:220px}
+  .doc .ic{font-size:26px}
+  .doc .fn{font-size:13px;word-break:break-all}
+  .doc .dl{font-size:11px;color:#667781}
+  .missing{font-style:italic;color:#8a6d3b;font-size:13px}
+
+  /* lightbox */
+  #lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:50}
+  #lb img,#lb video{max-width:92%;max-height:92%}
+  #lb .x{position:absolute;top:16px;right:24px;color:#fff;font-size:34px;cursor:pointer;line-height:1}
+
+  .loading{align-self:center;color:#54656f;font-size:13px;margin-top:20px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="title" id="hTitle">WhatsApp Chat Viewer</div>
+    <div class="sub" id="hSub">No chat loaded</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="controls">
+    <label>Outgoing person (shown on right):
+      <input type="text" id="meName" list="senderList" placeholder="pick or type a name" autocomplete="off" />
+      <datalist id="senderList"></datalist>
+    </label>
+    <button class="btn" id="reloadBtn" style="display:none">Change folder</button>
+  </div>
+</header>
+
+<div id="drop">
+  <div class="card">
+    <h1>WhatsApp Chat Viewer</h1>
+    <p>Open a chat you exported with WhatsApp's <b>Export Chat</b> feature.</p>
+    <p class="muted">Pick the folder that contains the exported <code>.txt</code> file and its
+    images, videos, audio and documents. Everything is read locally in your browser &mdash;
+    nothing is uploaded anywhere.</p>
+    <div class="pick">
+      <button class="btn" id="pickFolder">Select chat folder</button>
+      <button class="btn" id="pickFiles" style="background:#667781">Or select files</button>
+    </div>
+    <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
+    <input type="file" id="filesInput" multiple hidden />
+    <p class="muted" id="hint" style="margin-top:16px">
+      Tip: on iPhone exports the text file is usually <code>_chat.txt</code>;
+      on Android it's <code>WhatsApp Chat with &lt;name&gt;.txt</code>.
+    </p>
+  </div>
+</div>
+
+<div id="chat"></div>
+
+<div id="lb"><span class="x" id="lbClose">&times;</span><div id="lbContent"></div></div>
+
+<script>
+"use strict";
+
+// ---------- helpers ----------
+const $ = sel => document.querySelector(sel);
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Build a lookup of media files by their base name (case-insensitive).
+const mediaMap = new Map();   // lowercased filename -> object URL
+const mediaType = new Map();  // lowercased filename -> mime type
+let chatFileEntry = null;
+
+function registerMedia(name, file){
+  const key = name.toLowerCase();
+  mediaMap.set(key, URL.createObjectURL(file));
+  mediaType.set(key, file.type || guessMime(name));
+}
+
+function guessMime(name){
+  const ext = name.split('.').pop().toLowerCase();
+  const map = {
+    jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',
+    mp4:'video/mp4',mov:'video/quicktime','3gp':'video/3gpp',mkv:'video/x-matroska',
+    opus:'audio/ogg',ogg:'audio/ogg',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',
+    pdf:'application/pdf'
+  };
+  return map[ext] || '';
+}
+
+function kind(name){
+  const ext = (name.split('.').pop()||'').toLowerCase();
+  if(['jpg','jpeg','png','gif','webp','bmp','heic'].includes(ext)) return 'image';
+  if(['mp4','mov','3gp','mkv','avi','webm'].includes(ext)) return 'video';
+  if(['opus','ogg','mp3','m4a','aac','wav','amr'].includes(ext)) return 'audio';
+  return 'doc';
+}
+
+// ---------- parser ----------
+// Supports two main WhatsApp export layouts:
+//  iOS:     [2024-01-05, 9:30:15 AM] Alice: Hello        (often with U+200E marks)
+//  Android: 05/01/2024, 9:30 - Alice: Hello
+//           1/5/24, 9:30 PM - Alice: Hello
+// A line that does not start with a timestamp is a continuation of the previous message.
+
+const iosRe = /^\u200e?\[(\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}),?\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[APap][Mm])?)\]\s?([\s\S]*)$/;
+const androidRe = /^(\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}),?\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[APap]\.?[Mm]\.?)?)\s+[-\u2013]\s+([\s\S]*)$/;
+
+function parseChat(text){
+  // Normalise line endings, strip BOM.
+  text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const lines = text.split('\n');
+  const msgs = [];
+
+  const startOf = line => {
+    let m = line.match(iosRe);
+    if(m) return {date:m[1], time:m[2], rest:m[3]};
+    m = line.match(androidRe);
+    if(m) return {date:m[1], time:m[2], rest:m[3]};
+    return null;
+  };
+
+  for(const raw of lines){
+    const s = startOf(raw);
+    if(s){
+      // Separate "Sender: body" from system lines (no "Name: ").
+      let sender = null, body = s.rest;
+      // sender name cannot contain a newline; ": " splits name from content
+      const colon = s.rest.indexOf(': ');
+      if(colon > -1 && colon < 80 && !s.rest.slice(0,colon).includes('\n')){
+        sender = s.rest.slice(0, colon).replace(/\u200e/g,'').trim();
+        body = s.rest.slice(colon + 2);
+      }
+      msgs.push({date:s.date, time:s.time, sender, body});
+    } else if(msgs.length){
+      // continuation line
+      msgs[msgs.length-1].body += '\n' + raw;
+    } else if(raw.trim()){
+      msgs.push({date:'', time:'', sender:null, body:raw});
+    }
+  }
+  return msgs;
+}
+
+// Detect media reference inside a message body.
+// iOS:     <attached: 00000042-PHOTO-2024-01-05-09-30-15.jpg>
+// Android: IMG-20240105-WA0001.jpg (file attached)
+//          <Media omitted> / media omitted  (no file available)
+function extractMedia(body){
+  let m;
+  // iOS style <attached: filename>
+  m = body.match(/<attached:\s*([^>]+?)\s*>/i);
+  if(m) return {file:m[1].trim(), text:body.replace(m[0],'').trim()};
+  // "‎filename.ext (file attached)" style (Android)
+  m = body.match(/\u200e?([^\s][^\n]*?\.\w{2,5})\s*\((?:file attached|attached)\)/i);
+  if(m) return {file:m[1].trim(), text:body.replace(m[0],'').trim()};
+  // bare filename on its own that we happen to have in the folder
+  const trimmed = body.trim().replace(/\u200e/g,'');
+  if(/^[^\s].*\.\w{2,5}$/.test(trimmed) && mediaMap.has(trimmed.toLowerCase())){
+    return {file:trimmed, text:''};
+  }
+  // omitted placeholder
+  if(/<?\s*(media omitted|image omitted|video omitted|audio omitted|gif omitted|document omitted|sticker omitted)\s*>?/i.test(body)){
+    return {file:null, omitted:true, text:''};
+  }
+  return null;
+}
+
+// ---------- rendering ----------
+function render(msgs, meName){
+  const chat = $('#chat');
+  chat.innerHTML = '';
+
+  // The outgoing person chosen by the user. Messages from this sender go on the
+  // right (green bubbles), exactly like WhatsApp shows your own messages.
+  // Match is trimmed + case-insensitive so small differences in typing still work.
+  const senders = [...new Set(msgs.filter(m=>m.sender).map(m=>m.sender))];
+  const meKey = meName && meName.trim() ? meName.trim().toLowerCase() : null;
+
+  let lastDay = null;
+  const frag = document.createDocumentFragment();
+
+  for(const m of msgs){
+    // day divider
+    if(m.date && m.date !== lastDay){
+      lastDay = m.date;
+      const d = document.createElement('div');
+      d.className = 'day';
+      d.textContent = m.date;
+      frag.appendChild(d);
+    }
+
+    // system message (no sender)
+    if(!m.sender){
+      const sys = document.createElement('div');
+      sys.className = 'sys';
+      sys.textContent = m.body.replace(/\u200e/g,'').trim();
+      if(sys.textContent) frag.appendChild(sys);
+      continue;
+    }
+
+    const out = meKey && m.sender.trim().toLowerCase() === meKey;
+    const row = document.createElement('div');
+    row.className = 'row ' + (out ? 'out' : 'in');
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+
+    // sender label for incoming group chats
+    if(!out && senders.length > 1){
+      const sn = document.createElement('div');
+      sn.className = 'sender';
+      sn.style.color = colorFor(m.sender);
+      sn.textContent = m.sender;
+      bubble.appendChild(sn);
+    }
+
+    // media?
+    const media = extractMedia(m.body);
+    if(media){
+      appendMedia(bubble, media);
+      if(media.text){
+        const cap = document.createElement('div');
+        cap.innerHTML = linkify(media.text);
+        bubble.appendChild(cap);
+      }
+    } else {
+      const txt = document.createElement('span');
+      txt.innerHTML = linkify(m.body.replace(/\u200e/g,''));
+      bubble.appendChild(txt);
+    }
+
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = m.time;
+    if(out){
+      const tick = document.createElement('span');
+      tick.className = 'tick';
+      tick.textContent = ' \u2713\u2713';
+      meta.appendChild(tick);
+    }
+    bubble.appendChild(meta);
+
+    row.appendChild(bubble);
+    frag.appendChild(row);
+  }
+
+  chat.appendChild(frag);
+  chat.scrollTop = 0;
+}
+
+function appendMedia(bubble, media){
+  if(media.omitted || !media.file){
+    const w = document.createElement('div');
+    w.className = 'missing';
+    w.textContent = media.omitted ? '\u{1F4CE} Media omitted (not included in export)'
+                                  : '\u{1F4CE} Attachment';
+    bubble.appendChild(w);
+    return;
+  }
+  const key = media.file.toLowerCase();
+  const url = mediaMap.get(key);
+  if(!url){
+    const w = document.createElement('div');
+    w.className = 'missing';
+    w.textContent = '\u{1F4CE} ' + media.file + ' (file not found in folder)';
+    bubble.appendChild(w);
+    return;
+  }
+  const k = kind(media.file);
+  if(k === 'image'){
+    const img = document.createElement('img');
+    img.src = url; img.loading = 'lazy';
+    img.onclick = ()=>lightbox('img', url);
+    bubble.appendChild(img);
+  } else if(k === 'video'){
+    const v = document.createElement('video');
+    v.src = url; v.controls = true;
+    bubble.appendChild(v);
+  } else if(k === 'audio'){
+    const a = document.createElement('audio');
+    a.src = url; a.controls = true;
+    bubble.appendChild(a);
+  } else {
+    const a = document.createElement('a');
+    a.className = 'doc'; a.href = url; a.download = media.file;
+    a.innerHTML = '<span class="ic">\u{1F4C4}</span><span><span class="fn">'
+      + esc(media.file) + '</span><br><span class="dl">Tap to open / download</span></span>';
+    bubble.appendChild(a);
+  }
+}
+
+function linkify(s){
+  return esc(s).replace(/\bhttps?:\/\/[^\s<]+/g,
+    u => '<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>');
+}
+
+const palette = ['#e67c73','#d96570','#7b68ee','#039be5','#00897b','#43a047',
+                 '#8e24aa','#f4511e','#6d4c41','#3949ab'];
+function colorFor(name){
+  let h = 0; for(let i=0;i<name.length;i++) h = (h*31 + name.charCodeAt(i))|0;
+  return palette[Math.abs(h)%palette.length];
+}
+
+// ---------- lightbox ----------
+function lightbox(type, url){
+  const lb = $('#lb'), c = $('#lbContent');
+  c.innerHTML = '';
+  const el = document.createElement(type);
+  el.src = url; if(type==='video'){el.controls=true;}
+  c.appendChild(el);
+  lb.style.display = 'flex';
+}
+$('#lbClose').onclick = ()=>{ $('#lb').style.display='none'; $('#lbContent').innerHTML=''; };
+$('#lb').onclick = e=>{ if(e.target.id==='lb'){ $('#lb').style.display='none'; $('#lbContent').innerHTML=''; } };
+
+// ---------- file intake ----------
+async function handleFiles(fileList){
+  mediaMap.forEach(u=>URL.revokeObjectURL(u));
+  mediaMap.clear(); mediaType.clear(); chatFileEntry = null;
+
+  const files = Array.from(fileList);
+  const txtCandidates = [];
+
+  for(const f of files){
+    const name = f.name;
+    if(/\.txt$/i.test(name)){
+      txtCandidates.push(f);
+    }
+    // register every file by basename so media lookups work
+    registerMedia(name, f);
+  }
+
+  if(!txtCandidates.length){
+    alert('No .txt chat file found in the selection. Pick the folder that contains the exported chat .txt file.');
+    return;
+  }
+
+  // Prefer _chat.txt, else the largest .txt
+  txtCandidates.sort((a,b)=>{
+    const ap = /_chat\.txt$/i.test(a.name)?1:0, bp = /_chat\.txt$/i.test(b.name)?1:0;
+    if(ap!==bp) return bp-ap;
+    return b.size - a.size;
+  });
+  chatFileEntry = txtCandidates[0];
+
+  const text = await chatFileEntry.text();
+  const msgs = parseChat(text);
+
+  // header + show chat
+  const title = deriveTitle(chatFileEntry.name, msgs);
+  $('#hTitle').textContent = title;
+  const participants = [...new Set(msgs.filter(m=>m.sender).map(m=>m.sender))];
+  $('#hSub').textContent = msgs.length + ' messages'
+     + (participants.length ? ' \u00b7 ' + participants.length + ' participant'
+        + (participants.length>1?'s':'') : '');
+  $('#reloadBtn').style.display = '';
+
+  // fill the picker with the actual names found in this chat
+  const dl = $('#senderList');
+  dl.innerHTML = '';
+  participants.forEach(p=>{
+    const o = document.createElement('option');
+    o.value = p;
+    dl.appendChild(o);
+  });
+
+  // auto-suggest "you": if the name box is empty and there are exactly 2 people,
+  // we leave it blank (can't guess). If user already typed a name, use it.
+  render(msgs, $('#meName').value);
+
+  window.__msgs = msgs; // keep for re-render on name change
+  $('#drop').style.display = 'none';
+  $('#chat').style.display = 'flex';
+}
+
+function deriveTitle(fname, msgs){
+  const m = fname.match(/WhatsApp Chat with (.+)\.txt$/i);
+  if(m) return m[1];
+  const participants = [...new Set(msgs.filter(x=>x.sender).map(x=>x.sender))];
+  if(participants.length) return participants.slice(0,3).join(', ') + (participants.length>3?'\u2026':'');
+  return 'Chat';
+}
+
+// re-render when the user types their name
+$('#meName').addEventListener('input', ()=>{
+  if(window.__msgs) render(window.__msgs, $('#meName').value);
+});
+
+// wiring
+$('#pickFolder').onclick = ()=> $('#folderInput').click();
+$('#pickFiles').onclick  = ()=> $('#filesInput').click();
+$('#reloadBtn').onclick  = ()=> $('#folderInput').click();
+$('#folderInput').onchange = e=> handleFiles(e.target.files);
+$('#filesInput').onchange  = e=> handleFiles(e.target.files);
+
+// drag & drop onto the landing card
+const drop = $('#drop');
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.opacity=.8;}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.opacity=1;}));
+drop.addEventListener('drop', async e=>{
+  const items = e.dataTransfer.items;
+  const collected = [];
+  if(items && items.length && items[0].webkitGetAsEntry){
+    const entries = [];
+    for(const it of items){ const en = it.webkitGetAsEntry(); if(en) entries.push(en); }
+    for(const en of entries) await walkEntry(en, collected);
+    handleFiles(collected);
+  } else {
+    handleFiles(e.dataTransfer.files);
+  }
+});
+function walkEntry(entry, out){
+  return new Promise(res=>{
+    if(entry.isFile){ entry.file(f=>{ out.push(f); res(); }); }
+    else if(entry.isDirectory){
+      const rd = entry.createReader();
+      rd.readEntries(async ents=>{ for(const e of ents) await walkEntry(e, out); res(); });
+    } else res();
+  });
+}
+</script>
+</body>
+</html>
